@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Diary App - Interactive Prototype</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .phone-container {
+            width: 375px;
+            height: 812px;
+            background: #1a1a1a;
+            border-radius: 40px;
+            padding: 8px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.4);
+            position: relative;
+        }
+
+        .screen {
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            border-radius: 32px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            height: 44px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .status-left {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-right {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* App Container */
+        .app-container {
+            height: calc(100% - 44px - 90px);
+            position: relative;
+            overflow: hidden;
+            background: #f8f9fa;
+        }
+
+        /* Page Transitions */
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            transform: translateX(100%);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            opacity: 0;
+            z-index: 1;
+        }
+
+        .page.active {
+            transform: translateX(0);
+            opacity: 1;
+            z-index: 2;
+        }
+
+        .page.slide-out-left {
+            transform: translateX(-100%);
+            opacity: 0;
+        }
+
+        .page.slide-in-right {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+
+        /* Page Headers */
+        .page-header {
+            height: 70px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(102, 126, 234, 0.2);
+        }
+
+        .page-header::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: rgba(255,255,255,0.2);
+        }
+
+        .page-content {
+            height: calc(100% - 70px);
+            padding: 24px 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        /* Notes Page Styles */
+        .notes-grid {
+            display: grid;
+            gap: 16px;
+            margin-bottom: 100px;
+        }
+
+        .note-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            border-left: 4px solid #667eea;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .note-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .note-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.15);
+        }
+
+        .note-card:hover::before {
+            left: 100%;
+        }
+
+        .note-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .note-title {
+            font-weight: 700;
+            color: #2d3748;
+            font-size: 18px;
+            line-height: 1.3;
+        }
+
+        .note-date {
+            color: #a0aec0;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .note-preview {
+            color: #4a5568;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        .note-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .note-tag {
+            background: #e6fffa;
+            color: #319795;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 110px;
+            right: 30px;
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            z-index: 100;
+        }
+
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.6);
+        }
+
+        /* Calendar Page Styles */
+        .calendar-container {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            margin-bottom: 24px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .calendar-nav-btn {
+            background: #f7fafc;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            font-size: 18px;
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .calendar-nav-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .calendar-month {
+            font-size: 22px;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .calendar-day.header {
+            color: #a0aec0;
+            cursor: default;
+            font-weight: 700;
+        }
+
+        .calendar-day.date {
+            color: #4a5568;
+        }
+
+        .calendar-day.date:hover {
+            background: #edf2f7;
+            transform: scale(1.1);
+        }
+
+        .calendar-day.today {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .calendar-day.has-entry::after {
+            content: '';
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 6px;
+            background: #48bb78;
+            border-radius: 50%;
+        }
+
+        .calendar-day.selected {
+            background: #e6fffa;
+            color: #319795;
+            border: 2px solid #319795;
+        }
+
+        /* Calendar Entries */
+        .calendar-entries {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .entries-header {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .entry-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: #f7fafc;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .entry-item:hover {
+            background: #edf2f7;
+            transform: translateX(4px);
+        }
+
+        .entry-time {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 12px;
+            min-width: 60px;
+        }
+
+        .entry-content {
+            color: #4a5568;
+            font-size: 14px;
+        }
+
+        /* Settings Page Styles */
+        .settings-section {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .settings-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .settings-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid #f7fafc;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .settings-item:last-child {
+            border-bottom: none;
+        }
+
+        .settings-item:hover {
+            background: #f7fafc;
+            margin: 0 -24px;
+            padding: 16px 24px;
+            border-radius: 12px;
+        }
+
+        .settings-label {
+            color: #2d3748;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .settings-value {
+            color: #a0aec0;
+            font-size: 14px;
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            width: 52px;
+            height: 28px;
+            background: #e2e8f0;
+            border-radius: 14px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(24px);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            height: 90px;
+            background: white;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            padding: 12px 16px;
+            border-radius: 16px;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            min-width: 70px;
+            position: relative;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 3px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 0 0 3px 3px;
+            transition: width 0.3s ease;
+        }
+
+        .nav-item.active::before {
+            width: 30px;
+        }
+
+        .nav-item:hover {
+            background: #f7fafc;
+            transform: translateY(-2px);
+        }
+
+        .nav-item.active {
+            color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .nav-icon {
+            font-size: 24px;
+            margin-bottom: 6px;
+            transition: transform 0.2s ease;
+        }
+
+        .nav-item:hover .nav-icon {
+            transform: scale(1.1);
+        }
+
+        .nav-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+        }
+
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 32px;
+            width: 90%;
+            max-width: 320px;
+            transform: scale(0.8) translateY(50px);
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .modal.active .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            font-size: 22px;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            margin-bottom: 16px;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .modal-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .modal-textarea {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
+            min-height: 120px;
+            resize: vertical;
+            font-family: inherit;
+            margin-bottom: 24px;
+            transition: all 0.2s ease;
+        }
+
+        .modal-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .modal-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .modal-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .modal-btn.secondary {
+            background: #f7fafc;
+            color: #4a5568;
+        }
+
+        .modal-btn.secondary:hover {
+            background: #edf2f7;
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 400px) {
+            .phone-container {
+                width: 100vw;
+                height: 100vh;
+                border-radius: 0;
+                padding: 0;
+            }
+
+            .screen {
+                border-radius: 0;
+            }
+        }
+
+        /* Accessibility */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="phone-container">
+        <div class="screen">
+            <!-- Status Bar -->
+            <div class="status-bar">
+                <div class="status-left">
+                    <span>9:41</span>
+                </div>
+                <div class="status-right">
+                    <span>📶</span>
+                    <span>📶</span>
+                    <span>📶</span>
+                    <span>🔋</span>
+                </div>
+            </div>
+
+            <!-- App Container -->
+            <div class="app-container">
+                <!-- Notes Page -->
+                <div class="page active" id="notes-page">
+                    <div class="page-header">
+                        <span>📝 My Digital Diary</span>
+                    </div>
+                    <div class="page-content">
+                        <div class="notes-grid" id="notes-grid">
+                            <div class="note-card" onclick="openNoteModal('edit', 0)">
+                                <div class="note-header">
+                                    <div class="note-title">Morning Reflections</div>
+                                    <div class="note-date">Today</div>
+                                </div>
+                                <div class="note-preview">Started my day with meditation and journaling. Feeling grateful for the small moments and excited about the opportunities ahead...</div>
+                                <div class="note-tags">
+                                    <span class="note-tag">Personal</span>
+                                    <span class="note-tag">Gratitude</span>
+                                </div>
+                            </div>
+
+                            <div class="note-card" onclick="openNoteModal('edit', 1)">
+                                <div class="note-header">
+                                    <div class="note-title">Weekend Adventures</div>
+                                    <div class="note-date">Yesterday</div>
+                                </div>
+                                <div class="note-preview">Explored the local hiking trail with friends. The sunset view from the peak was absolutely breathtaking. Need to remember to bring more water next time...</div>
+                                <div class="note-tags">
+                                    <span class="note-tag">Adventure</span>
+                                    <span class="note-tag">Friends</span>
+                                </div>
+                            </div>
+
+                            <div class="note-card" onclick="openNoteModal('edit', 2)">
+                                <div class="note-header">
+                                    <div class="note-title">Creative Breakthrough</div>
+                                    <div class="note-date">Dec 15</div>
+                                </div>
+                                <div class="note-preview">Had an amazing brainstorming session today. Finally found the solution to that design challenge I've been working on. Sometimes stepping away really helps...</div>
+                                <div class="note-tags">
+                                    <span class="note-tag">Work</span>
+                                    <span class="note-tag">Creative</span>
+                                </div>
+                            </div>
+
+                            <div class="note-card" onclick="openNoteModal('edit', 3)">
+                                <div class="note-header">
+                                    <div class="note-title">Travel Dreams</div>
+                                    <div class="note-date">Dec 14</div>
+                                </div>
+                                <div class="note-preview">Planning my next adventure. Thinking about Japan for cherry blossom season or maybe Iceland for the northern lights. Both sound incredible...</div>
+                                <div class="note-tags">
+                                    <span class="note-tag">Travel</span>
+                                    <span class="note-tag">Dreams</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="fab" onclick="openNoteModal('new')">+</button>
+                </div>
+
+                <!-- Calendar Page -->
+                <div class="page" id="calendar-page">
+                    <div class="page-header">
+                        <span>📅 Calendar View</span>
+                    </div>
+                    <div class="page-content">
+                        <div class="calendar-container">
+                            <div class="calendar-header">
+                                <button class="calendar-nav-btn" onclick="changeMonth(-1)">‹</button>
+                                <div class="calendar-month" id="current-month">December 2024</div>
+                                <button class="calendar-nav-btn" onclick="changeMonth(1)">›</button>
+                            </div>
+                            
+                            <div class="calendar-grid" id="calendar-grid">
+                                <div class="calendar-day header">Sun</div>
+                                <div class="calendar-day header">Mon</div>
+                                <div class="calendar-day header">Tue</div>
+                                <div class="calendar-day header">Wed</div>
+                                <div class="calendar-day header">Thu</div>
+                                <div class="calendar-day header">Fri</div>
+                                <div class="calendar-day header">Sat</div>
+                            </div>
+                        </div>
+
+                        <div class="calendar-entries">
+                            <div class="entries-header">
+                                📖 Today's Entries
+                            </div>
+                            <div class="entry-item">
+                                <div class="entry-time">8:30 AM</div>
+                                <div class="entry-content">Morning Reflections - Gratitude practice</div>
+                            </div>
+                            <div class="entry-item">
+                                <div class="entry-time">2:15 PM</div>
+                                <div class="entry-content">Quick note about lunch meeting insights</div>
+                            </div>
+                            <div class="entry-item">
+                                <div class="entry-time">7:45 PM</div>
+                                <div class="entry-content">Evening thoughts on today's achievements</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Page -->
+                <div class="page" id="settings-page">
+                    <div class="page-header">
+                        <span>⚙️ Settings</span>
+                    </div>
+                    <div class="page-content">
+                        <div class="settings-section">
+                            <div class="settings-title">🎨 Appearance</div>
+                            <div class="settings-item" onclick="toggleSetting('dark-mode')">
+                                <span class="settings-label">Dark Mode</span>
+                                <div class="toggle-switch" id="dark-mode-toggle"></div>
+                            </div>
+                            <div class="settings-item">
+                                <span class="settings-label">Font Size</span>
+                                <span class="settings-value">Medium ›</span>
+                            </div>
+                            <div class="settings-item">
+                                <span class="settings-label">Theme Color</span>
+                                <span class="settings-value">Purple ›</span>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">
+                            <div class="settings-title">🔒 Privacy & Security</div>
+                            <div class="settings-item" onclick="toggleSetting('passcode')">
+                                <span class="settings-label">Passcode Lock</span>
+                                <div class="toggle-switch active" id="passcode-toggle"></div>
+                            </div>
+                            <div class="settings-item" onclick="toggleSetting('biometric')">
+                                <span class="settings-label">Face ID</span>
+                                <div class="toggle-switch active" id="biometric-toggle"></div>
+                            </div>
+                            <div class="settings-item" onclick="toggleSetting('auto-lock')">
+                                <span class="settings-label">Auto-Lock</span>
+                                <div class="toggle-switch active" id="auto-lock-toggle"></div>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">
+                            <div class="settings-title">🔔 Notifications</div>
+                            <div class="settings-item" onclick="toggleSetting('daily-reminder')">
+                                <span class="settings-label">Daily Reminder</span>
+                                <div class="toggle-switch active" id="daily-reminder-toggle"></div>
+                            </div>
+                            <div class="settings-item">
+                                <span class="settings-label">Reminder Time</span>
+                                <span class="settings-value">8:00 PM ›</span>
+                            </div>
+                            <div class="settings-item" onclick="toggleSetting('mood-tracking')">
+                                <span class="settings-label">Mood Tracking</span>
+                                <div class="toggle-switch" id="mood-tracking-toggle"></div>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">
+                            <div class="settings-title">☁️ Data & Backup</div>
+                            <div class="settings-item" onclick="toggleSetting('cloud-sync')">
+                                <span class="settings-label">Cloud Sync</span>
+                                <div class="toggle-switch active" id="cloud-sync-toggle"></div>
+                            </div>
+                            <div class="settings-item">
+                                <span class="settings-label">Storage Used</span>
+                                <span class="settings-value">2.3 MB</span>
+                            </div>
+                            <div class="settings-item">
+                                <span class="settings-label">Export Data</span>
+                                <span class="settings-value">›</span>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">
+                            <div class="settings-title">ℹ️ About</div>
+                            <div class="settings-item">
+                                <span class="settings-label">Version</span>
+                                <span class="settings-value">2.1.0</span>
+                            </div>
+                            <div class="settings-item">
+                                <span class="settings-label">Privacy Policy</span>
+                                <span class="settings-value">›</span>
+                            </div>
+                            <div class="settings-item">
+                                <span class="settings-label">Rate App</span>
+                                <span class="settings-value">⭐⭐⭐⭐⭐</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="bottom-nav">
+                <div class="nav-item active" onclick="switchPage('notes', this)">
+                    <div class="nav-icon">📝</div>
+                    <div class="nav-label">Notes</div>
+                </div>
+                <div class="nav-item" onclick="switchPage('calendar', this)">
+                    <div class="nav-icon">📅</div>
+                    <div class="nav-label">Calendar</div>
+                </div>
+                <div class="nav-item" onclick="switchPage('settings', this)">
+                    <div class="nav-icon">⚙️</div>
+                    <div class="nav-label">Settings</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Note Modal -->
+    <div class="modal" id="note-modal">
+        <div class="modal-content">
+            <div class="modal-header" id="modal-title">✨ New Entry</div>
+            <input type="text" class="modal-input" id="note-title-input" placeholder="What's on your mind?">
+            <textarea class="modal-textarea" id="note-content-input" placeholder="Share your thoughts, experiences, or reflections..."></textarea>
+            <div class="modal-buttons">
+                <button class="modal-btn secondary" onclick="closeNoteModal()">Cancel</button>
+                <button class="modal-btn primary" onclick="saveNote()">
+                    <span id="save-btn-text">Save Entry</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App State Management
+        let currentPage = 'notes';
+        let currentMonth = new Date();
+        let currentNoteIndex = -1;
+        let isTransitioning = false;
+
+        // Sample Notes Data
+        let notes = [
+            {
+                title: "Morning Reflections",
+                content: "Started my day with meditation and journaling. Feeling grateful for the small moments and excited about the opportunities ahead. The sunrise was particularly beautiful today, reminding me to appreciate nature's daily gifts.",
+                date: new Date(),
+                tags: ["Personal", "Gratitude"]
+            },
+            {
+                title: "Weekend Adventures",
+                content: "Explored the local hiking trail with friends. The sunset view from the peak was absolutely breathtaking. Need to remember to bring more water next time and maybe pack some snacks for the journey.",
+                date: new Date(Date.now() - 86400000),
+                tags: ["Adventure", "Friends"]
+            },
+            {
+                title: "Creative Breakthrough",
+                content: "Had an amazing brainstorming session today. Finally found the solution to that design challenge I've been working on. Sometimes stepping away really helps clear the mind and bring fresh perspectives.",
+                date: new Date(Date.now() - 172800000),
+                tags: ["Work", "Creative"]
+            },
+            {
+                title: "Travel Dreams",
+                content: "Planning my next adventure. Thinking about Japan for cherry blossom season or maybe Iceland for the northern lights. Both sound incredible and would offer completely different experiences.",
+                date: new Date(Date.now() - 259200000),
+                tags: ["Travel", "Dreams"]
+            }
+        ];
+
+        // Page Navigation with Smooth Transitions
+        function switchPage(pageName, navElement) {
+            if (isTransitioning || currentPage === pageName) return;
+            
+            isTransitioning = true;
+            
+            // Update navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            navElement.classList.add('active');
+
+            // Get current and target pages
+            const currentPageElement = document.querySelector('.page.active');
+            const targetPageElement = document.getElementById(pageName + '-page');
+
+            // Determine slide direction
+            const pages = ['notes', 'calendar', 'settings'];
+            const currentIndex = pages.indexOf(currentPage);
+            const targetIndex = pages.indexOf(pageName);
+            const slideDirection = targetIndex > currentIndex ? 'right' : 'left';
+
+            // Animate transition
+            if (slideDirection === 'right') {
+                currentPageElement.style.transform = 'translateX(-100%)';
+                targetPageElement.style.transform = 'translateX(100%)';
+            } else {
+                currentPageElement.style.transform = 'translateX(100%)';
+                targetPageElement.style.transform = 'translateX(-100%)';
+            }
+
+            // Show target page
+            targetPageElement.classList.add('active');
+            
+            // Complete transition
+            setTimeout(() => {
+                currentPageElement.classList.remove('active');
+                currentPageElement.style.transform = '';
+                targetPageElement.style.transform = '';
+                currentPage = pageName;
+                isTransitioning = false;
+
+                // Initialize page-specific content
+                if (pageName === 'calendar') {
+                    generateCalendar();
+                }
+            }, 400);
+        }
+
+        // Calendar Functions
+        function generateCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const monthElement = document.getElementById('current-month');
+            
+            // Clear existing dates
+            const existingDates = grid.querySelectorAll('.calendar-day.date');
+            existingDates.forEach(date => date.remove());
+
+            // Update month display
+            const monthNames = ["January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"];
+            monthElement.textContent = monthNames[currentMonth.getMonth()] + " " + currentMonth.getFullYear();
+
+            // Generate calendar dates
+            const firstDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
+            const lastDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
+            const startDate = new Date(firstDay);
+            startDate.setDate(startDate.getDate() - firstDay.getDay());
+
+            const today = new Date();
+            
+            for (let i = 0; i < 42; i++) {
+                const date = new Date(startDate);
+                date.setDate(startDate.getDate() + i);
+                
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day date';
+                dayElement.textContent = date.getDate();
+                
+                if (date.getMonth() !== currentMonth.getMonth()) {
+                    dayElement.style.opacity = '0.3';
+                }
+                
+                if (date.toDateString() === today.toDateString()) {
+                    dayElement.classList.add('today');
+                }
+                
+                // Add entries indicator for some dates
+                if (Math.random() > 0.7) {
+                    dayElement.classList.add('has-entry');
+                }
+                
+                dayElement.onclick = () => selectDate(date, dayElement);
+                grid.appendChild(dayElement);
+            }
+        }
+
+        function changeMonth(direction) {
+            currentMonth.setMonth(currentMonth.getMonth() + direction);
+            generateCalendar();
+        }
+
+        function selectDate(date, element) {
+            // Remove previous selection
+            document.querySelectorAll('.calendar-day.selected').forEach(day => {
+                day.classList.remove('selected');
+            });
+            
+            // Add selection to clicked date
+            element.classList.add('selected');
+            
+            // Update entries display (mock data)
+            updateCalendarEntries(date);
+        }
+
+        function updateCalendarEntries(date) {
+            const entriesContainer = document.querySelector('.calendar-entries');
+            const header = entriesContainer.querySelector('.entries-header');
+            
+            // Clear existing entries
+            const existingEntries = entriesContainer.querySelectorAll('.entry-item');
+            existingEntries.forEach(entry => entry.remove());
+            
+            // Update header
+            const isToday = date.toDateString() === new Date().toDateString();
+            header.innerHTML = `📖 ${isToday ? "Today's" : "Selected Day's"} Entries`;
+            
+            // Add mock entries
+            const mockEntries = [
+                { time: "8:30 AM", content: "Morning reflection and goal setting" },
+                { time: "2:15 PM", content: "Lunch meeting insights and action items" },
+                { time: "7:45 PM", content: "Evening gratitude practice" }
+            ];
+            
+            mockEntries.forEach(entry => {
+                const entryElement = document.createElement('div');
+                entryElement.className = 'entry-item';
+                entryElement.innerHTML = `
+                    <div class="entry-time">${entry.time}</div>
+                    <div class="entry-content">${entry.content}</div>
+                `;
+                entriesContainer.appendChild(entryElement);
+            });
+        }
+
+        // Note Management Functions
+        function openNoteModal(mode, noteIndex = -1) {
+            const modal = document.getElementById('note-modal');
+            const titleInput = document.getElementById('note-title-input');
+            const contentInput = document.getElementById('note-content-input');
+            const modalTitle = document.getElementById('modal-title');
+            
+            currentNoteIndex = noteIndex;
+            
+            if (mode === 'new') {
+                modalTitle.textContent = '✨ New Entry';
+                titleInput.value = '';
+                contentInput.value = '';
+            } else {
+                modalTitle.textContent = '✏️ Edit Entry';
+                titleInput.value = notes[noteIndex].title;
+                contentInput.value = notes[noteIndex].content;
+            }
+            
+            modal.classList.add('active');
+            setTimeout(() => titleInput.focus(), 300);
+        }
+
+        function closeNoteModal() {
+            document.getElementById('note-modal').classList.remove('active');
+            currentNoteIndex = -1;
+        }
+
+        function saveNote() {
+            const titleInput = document.getElementById('note-title-input');
+            const contentInput = document.getElementById('note-content-input');
+            const saveBtn = document.getElementById('save-btn-text');
+            
+            if (!titleInput.value.trim()) {
+                titleInput.style.borderColor = '#e53e3e';
+                titleInput.focus();
+                return;
+            }
+            
+            // Show loading state
+            saveBtn.innerHTML = '<div class="loading"></div>';
+            
+            setTimeout(() => {
+                const noteData = {
+                    title: titleInput.value.trim(),
+                    content: contentInput.value.trim(),
+                    date: new Date(),
+                    tags: generateTags(titleInput.value + ' ' + contentInput.value)
+                };
+                
+                if (currentNoteIndex === -1) {
+                    notes.unshift(noteData);
+                } else {
+                    notes[currentNoteIndex] = { ...notes[currentNoteIndex], ...noteData };
+                }
+                
+                refreshNotesDisplay();
+                closeNoteModal();
+                saveBtn.textContent = 'Save Entry';
+            }, 1000);
+        }
+
+        function generateTags(text) {
+            const keywords = {
+                'work': 'Work',
+                'creative': 'Creative',
+                'travel': 'Travel',
+                'adventure': 'Adventure',
+                'friends': 'Friends',
+                'personal': 'Personal',
+                'gratitude': 'Gratitude',
+                'dreams': 'Dreams',
+                'reflection': 'Reflection',
+                'goals': 'Goals'
+            };
+            
+            const tags = [];
+            const lowerText = text.toLowerCase();
+            
+            Object.keys(keywords).forEach(keyword => {
+                if (lowerText.includes(keyword)) {
+                    tags.push(keywords[keyword]);
+                }
+            });
+            
+            return tags.slice(0, 2); // Limit to 2 tags
+        }
+
+        function refreshNotesDisplay() {
+            const notesGrid = document.getElementById('notes-grid');
+            notesGrid.innerHTML = '';
+            
+            notes.forEach((note, index) => {
+                const noteElement = document.createElement('div');
+                noteElement.className = 'note-card';
+                noteElement.onclick = () => openNoteModal('edit', index);
+                
+                const preview = note.content.length > 120 ? 
+                    note.content.substring(0, 120) + '...' : note.content;
+                
+                const timeAgo = getTimeAgo(note.date);
+                
+                const tagsHtml = note.tags.map(tag => 
+                    `<span class="note-tag">${tag}</span>`
+                ).join('');
+                
+                noteElement.innerHTML = `
+                    <div class="note-header">
+                        <div class="note-title">${note.title}</div>
+                        <div class="note-date">${timeAgo}</div>
+                    </div>
+                    <div class="note-preview">${preview}</div>
+                    <div class="note-tags">${tagsHtml}</div>
+                `;
+                
+                notesGrid.appendChild(noteElement);
+            });
+        }
+
+        function getTimeAgo(date) {
+            const now = new Date();
+            const diffTime = Math.abs(now - date);
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays === 0) {
+                const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
+                if (diffHours === 0) {
+                    return 'Just now';
+                }
+                return diffHours === 1 ? '1 hour ago' : `${diffHours} hours ago`;
+            } else if (diffDays === 1) {
+                return 'Yesterday';
+            } else if (diffDays < 7) {
+                return `${diffDays} days ago`;
+            } else {
+                return date.toLocaleDateString([], {month: 'short', day: 'numeric'});
+            }
+        }
+
+        // Settings Functions
+        function toggleSetting(settingName) {
+            const toggle = document.getElementById(settingName + '-toggle');
+            if (toggle) {
+                toggle.classList.toggle('active');
+                
+                // Add haptic feedback simulation
+                toggle.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    toggle.style.transform = '';
+                }, 100);
+            }
+        }
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize calendar
+            generateCalendar();
+            
+            // Modal event listeners
+            const modal = document.getElementById('note-modal');
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeNoteModal();
+                }
+            });
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    closeNoteModal();
+                }
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                    if (modal.classList.contains('active')) {
+                        saveNote();
+                    }
+                }
+            });
+
+            // Add touch gestures for mobile
+            let startX = 0;
+            let startY = 0;
+            
+            document.addEventListener('touchstart', function(e) {
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+            });
+            
+            document.addEventListener('touchend', function(e) {
+                if (!startX || !startY) return;
+                
+                const endX = e.changedTouches[0].clientX;
+                const endY = e.changedTouches[0].clientY;
+                
+                const diffX = startX - endX;
+                const diffY = startY - endY;
+                
+                // Only handle horizontal swipes
+                if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+                    const pages = ['notes', 'calendar', 'settings'];
+                    const currentIndex = pages.indexOf(currentPage);
+                    
+                    if (diffX > 0 && currentIndex < pages.length - 1) {
+                        // Swipe left - next page
+                        const nextPage = pages[currentIndex + 1];
+                        const navItem = document.querySelector(`[onclick*="${nextPage}"]`);
+                        switchPage(nextPage, navItem);
+                    } else if (diffX < 0 && currentIndex > 0) {
+                        // Swipe right - previous page
+                        const prevPage = pages[currentIndex - 1];
+                        const navItem = document.querySelector(`[onclick*="${prevPage}"]`);
+                        switchPage(prevPage, navItem);
+                    }
+                }
+                
+                startX = 0;
+                startY = 0;
+            });
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'969f9d6f72291192',t:'MTc1NDMyNjg2OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
